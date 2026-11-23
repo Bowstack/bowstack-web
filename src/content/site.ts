@@ -177,7 +177,7 @@ export const faqs: readonly Faq[] = [
   },
   {
     q: "Is my customer data safe?",
-    a: "The PDF file never leaves your computer. The text extracted from it is sent to our service and on to a hosted language model to be turned into structured fields — we say that plainly rather than implying nothing leaves. We do not train on it, we do not sell it, and we never touch your credentials. The full data flow, including which processors are involved, is on our privacy page.",
+    a: "The PDF file never leaves your computer. The text extracted from it is sent to our service and on to a hosted language model to be turned into structured fields — we say that plainly rather than implying nothing leaves. We do not train on it, we do not sell it, and we never see your Mitchell username or password. The full data flow, including which processors are involved, is on our privacy page.",
   },
   {
     q: "Are you affiliated with Mitchell?",

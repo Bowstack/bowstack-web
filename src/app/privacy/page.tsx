@@ -24,7 +24,7 @@ export const metadata: Metadata = {
  *  - Describe only what ships today. No future provider migrations.
  */
 
-const EFFECTIVE = "29 September 2026";
+const EFFECTIVE = "23 November 2026";
 
 type Block = { h: string; body: readonly (string | readonly string[])[] };
 
@@ -36,10 +36,18 @@ const sections: readonly Block[] = [
         "A PDF you explicitly select. The extension never scans your disk or opens a file on its own.",
         "The blank or active Mitchell Connect Create New Job form.",
         "Rendered Mitchell Estimating rows and reviewed draft controls, used to compare and stage parsed PDF lines.",
+        "On Mitchell Estimating pages, the Authorization and CarrierCode headers that Mitchell's own estimate editor sends to estimateca.mymitchell.com. A page script keeps the latest values in memory only, never stores, logs or reports them, and uses them only for the estimate writes described below.",
         "Only the repaircenterca.mymitchell.com/connect and /estimating pages declared in the manifest.",
         "Text extracted from the PDF after you select it for import.",
         "In an intake-enabled build, customer forms submitted from the shop tablet and the staff queue used to claim, review, release and complete them.",
       ],
+    ],
+  },
+  {
+    h: "Mitchell estimate prints",
+    body: [
+      "A PDF printed by Mitchell Cloud Estimating is recognised by its line table and parsed only in the browser. Neither the PDF nor any of its text is sent to the Bowstack service or to any AI model. Its claim fields fill Mitchell Connect like an AI result, and its estimate lines are held in memory-only chrome.storage.session for the current tab and job, without the print's header block.",
+      "The estimate lines are written only after you select Write N lines to this draft in the review, only into an estimate that has no lines yet, and only as draft lines through the same API Mitchell's estimate editor uses, from the editor page itself. Every request must be for the estimate shown in the page URL; anything that would commit, mark final, send to APU, apply price updates or change another estimate is refused. Bowstack then reads the estimate back, compares it with the print, and reloads the page so Mitchell shows the lines.",
     ],
   },
   {
@@ -49,7 +57,7 @@ const sections: readonly Block[] = [
       [
         "The PDF file itself never leaves your computer. Text is extracted in the browser using PDF.js, and the PDF bytes stay in the content script.",
         "Before the PDF picker opens, Bowstack displays an in-product disclosure and requires you to choose whether to continue.",
-        "After you acknowledge that disclosure and select a PDF, the extracted text does leave. Bowstack sends that text — not the file — to the Bowstack AI service running on Google Cloud Run, which first passes it to an AI model running on a Bowstack-controlled computer for parsing into structured fields. That hop uses an authenticated, TLS-encrypted Tailscale Funnel tunnel whose encryption ends on that computer.",
+        "After you acknowledge that disclosure and select a PDF other than a Mitchell estimate print, the extracted text does leave. Bowstack sends that text — not the file — to the Bowstack AI service running on Google Cloud Run, which first passes it to an AI model running on a Bowstack-controlled computer for parsing into structured fields. That hop uses an authenticated, TLS-encrypted Tailscale Funnel tunnel whose encryption ends on that computer.",
         "If that computer is off, too slow, outside its configured hours, or cannot return a complete, verified result, the service sends the text — or only the unfinished part of an estimate — to OpenAI instead.",
       ],
       "The service processes the text transiently. It does not intentionally log request bodies or parsed results, does not persist claim content, and sets store: false on OpenAI requests. The Bowstack-controlled computer processes the text in memory, does not store it, and logs only each request's route, model name, status and duration. Before any text goes to OpenAI, the service replaces detected labelled direct identifiers with per-request stand-ins and restores them only after the response returns. Infrastructure access logs may retain request metadata such as timestamp, status and latency. The OpenAI API key and the tunnel credential are held in Google Secret Manager and are never returned to the extension.",
@@ -64,8 +72,8 @@ const sections: readonly Block[] = [
       [
         "No analytics or usage telemetry. The only automatic diagnostics are the error reports described above.",
         "No advertising, profiling, or remote OCR.",
-        "No cookie access and no network interception.",
-        "No access to your Mitchell credentials. The extension works only inside the session you are already signed in to.",
+        "No cookie access. On Estimating pages the page script only reads the request headers of Mitchell's estimate editor described above; it does not change, delay, block or record Mitchell's own requests.",
+        "No access to your Mitchell username or password. The extension works only inside the session you are already signed in to, and the editor's request headers never leave that page.",
         "No persistent storage of selected PDFs or their parsed drafts.",
         "No automatic Save & Next, and no automatic job submission.",
         "No automatic estimate Commit or Mark as Final.",
@@ -75,7 +83,7 @@ const sections: readonly Block[] = [
   {
     h: "Where parsed data is held",
     body: [
-      "Parsed values sit in memory-backed chrome.storage.session, keyed to the current tab, so Contact data can carry through to Vehicle and Insurance across route changes and background-worker suspension.",
+      "Parsed values sit in memory-backed chrome.storage.session, keyed to the current tab, so Contact data can carry through to Vehicle and Insurance across route changes and background-worker suspension. A pending estimate is bound to the assigned Mitchell job and is cleared if the tab changes to another job.",
       "Closing the tab, restarting the browser, or reloading the extension clears that draft. It is never written to persistent local or sync storage.",
     ],
   },
@@ -116,7 +124,7 @@ const sections: readonly Block[] = [
   {
     h: "Chrome Web Store Limited Use disclosure",
     body: [
-      "Bowstack's use of information received from Chrome APIs and from the Mitchell Connect page adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements. Data is used only to provide the PDF review, customer-intake queue and form-filling features you invoke. Parsing on the Bowstack-controlled computer, and transfer to OpenAI when that computer cannot finish, occur only to provide field extraction, after you acknowledge the disclosure and select a PDF.",
+      "Bowstack's use of information received from Chrome APIs and from the Mitchell Connect page adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements. Data is used only to provide the PDF review, customer-intake queue, form-filling and estimate-writing features you invoke. Parsing on the Bowstack-controlled computer, and transfer to OpenAI when that computer cannot finish, occur only to provide field extraction, after you acknowledge the disclosure and select a PDF.",
     ],
   },
   {
