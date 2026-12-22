@@ -4,13 +4,17 @@ import {
   type ContactInterest,
   type SupportDiagnostics,
 } from "../../contact/contact-contract.ts";
+import { takeContactSlot } from "./contact-rate-limit.ts";
 
 const MAX_BODY_BYTES = 16_384;
 const MIN_COMPLETION_MS = 2_500;
 const MAX_COMPLETION_MS = 24 * 60 * 60 * 1_000;
 const CONTROL_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+const LINE_BREAKS_AND_CONTROLS = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]+/g;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CONTACT_RECIPIENT = "info@bowstack.ca";
+const ALLOWED_ORIGINS = ["https://bowstack.ca", "https://www.bowstack.ca"];
+const DEVELOPMENT_ORIGIN = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$/;
 
 type ContactSubmission = {
   name: string;
@@ -47,6 +51,10 @@ function readText(
   return text;
 }
 
+function toSingleLine(value: string): string {
+  return value.replace(LINE_BREAKS_AND_CONTROLS, " ").trim();
+}
+
 function parseSubmission(value: unknown): ContactSubmission | null {
   if (!isRecord(value)) return null;
 
@@ -63,8 +71,10 @@ function parseSubmission(value: unknown): ContactSubmission | null {
   ]);
   if (Object.keys(value).some((key) => !allowedKeys.has(key))) return null;
 
-  const name = readText(value.name, 1, 100);
-  const company = readText(value.company, 0, 120);
+  const name =
+    typeof value.name === "string" ? readText(toSingleLine(value.name), 1, 100) : null;
+  const company =
+    typeof value.company === "string" ? readText(toSingleLine(value.company), 0, 120) : null;
   const email = readText(value.email, 3, 254);
   const message = readText(value.message, 10, 4_000);
   const website = readText(value.website, 0, 200);
@@ -89,7 +99,7 @@ function parseSubmission(value: unknown): ContactSubmission | null {
     return null;
   }
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  if (email !== toSingleLine(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
 
   return {
     name,
@@ -131,33 +141,13 @@ async function readLimitedBody(request: Request): Promise<string | null> {
   }
 }
 
-// Behind a reverse proxy, `next start` builds request.url from its own listen
-// address, so compare the Origin with the public host instead (as Next's Server
-// Actions CSRF check does).
-function publicHost(request: Request): string | null {
-  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",", 1)[0]?.trim();
-  const host = forwardedHost || request.headers.get("host")?.trim();
-  return host ? host.toLowerCase() : null;
-}
-
-function hasSameOrigin(request: Request): boolean {
+// The public origins are fixed rather than derived from Host or X-Forwarded-Host,
+// which any client or misconfigured proxy can set.
+function hasAllowedOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
-  const host = publicHost(request);
-  if (!origin || !host) return false;
-
-  let originUrl: URL;
-  try {
-    originUrl = new URL(origin);
-  } catch {
-    return false;
-  }
-
-  const isLocal = originUrl.hostname === "localhost" || originUrl.hostname === "127.0.0.1";
-  if (originUrl.protocol !== "https:" && !(isLocal && originUrl.protocol === "http:")) {
-    return false;
-  }
-
-  return originUrl.host === host;
+  if (!origin) return false;
+  if (ALLOWED_ORIGINS.includes(origin)) return true;
+  return process.env.NODE_ENV === "development" && DEVELOPMENT_ORIGIN.test(origin);
 }
 
 function formatMessage(submission: ContactSubmission): string {
@@ -203,7 +193,7 @@ function formatMessage(submission: ContactSubmission): string {
 }
 
 export async function handleContactPost(request: Request): Promise<Response> {
-  if (!hasSameOrigin(request)) {
+  if (!hasAllowedOrigin(request)) {
     return Response.json({ error: "Invalid request origin." }, { status: 403 });
   }
 
@@ -255,6 +245,14 @@ export async function handleContactPost(request: Request): Promise<Response> {
     );
   }
 
+  const retryAfter = takeContactSlot(request);
+  if (retryAfter !== null) {
+    return Response.json(
+      { error: "Too many messages. Please wait a few minutes." },
+      { status: 429, headers: { "Retry-After": String(retryAfter) } },
+    );
+  }
+
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -264,7 +262,7 @@ export async function handleContactPost(request: Request): Promise<Response> {
         "Idempotency-Key": `contact/${submission.submissionId}`,
       },
       body: JSON.stringify({
-        from,
+        from: toSingleLine(from),
         to: [CONTACT_RECIPIENT],
         reply_to: submission.email,
         subject: `New website enquiry: ${submission.interest}`,
