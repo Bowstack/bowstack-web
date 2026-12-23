@@ -1,17 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { brand, nav } from "@/content/brand";
 import { Wordmark } from "@/components/wordmark";
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
+  // The header stays mounted across routes, so an open menu has to close itself
+  // on any link click, on back/forward, and when the desktop nav takes over.
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
+    if (!open) return;
+
+    const close = () => setOpen(false);
+    const closeOnLink = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest("a")) close();
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      close();
+      toggleRef.current?.focus();
+    };
+    const desktop = window.matchMedia("(min-width: 64rem)");
+
+    document.body.style.overflow = "hidden";
+    document.addEventListener("click", closeOnLink);
+    document.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("popstate", close);
+    desktop.addEventListener("change", close);
     return () => {
       document.body.style.overflow = "";
+      document.removeEventListener("click", closeOnLink);
+      document.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("popstate", close);
+      desktop.removeEventListener("change", close);
     };
   }, [open]);
 
@@ -20,7 +44,7 @@ export function SiteHeader() {
       <div className="container-x flex h-14 items-center justify-between gap-6">
         <Wordmark />
 
-        <nav className="hidden items-center gap-7 lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-7 lg:flex">
           {nav.map((item) => (
             <Link
               key={item.href}
@@ -40,9 +64,11 @@ export function SiteHeader() {
         </Link>
 
         <button
+          ref={toggleRef}
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
+          aria-controls="mobile-nav"
           aria-label="Toggle navigation"
           className="-mr-2 inline-flex h-10 w-10 items-center justify-center text-ink-700 lg:hidden"
         >
@@ -57,13 +83,16 @@ export function SiteHeader() {
       </div>
 
       {open && (
-        <div className="border-t border-vellum-400 bg-vellum-100 lg:hidden">
+        <nav
+          id="mobile-nav"
+          aria-label="Main"
+          className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-vellum-400 bg-vellum-100 lg:hidden"
+        >
           <div className="container-x flex flex-col py-4">
             {nav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setOpen(false)}
                 className="border-b border-vellum-300 py-3 text-base text-ink-700"
               >
                 {item.label}
@@ -71,7 +100,6 @@ export function SiteHeader() {
             ))}
             <Link
               href="/contact"
-              onClick={() => setOpen(false)}
               className="btn btn-solid mt-5"
             >
               Book a demo
@@ -83,7 +111,7 @@ export function SiteHeader() {
               {brand.contact.email}
             </a>
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );
