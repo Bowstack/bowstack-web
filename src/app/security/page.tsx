@@ -25,8 +25,8 @@ const flow = [
   },
   {
     n: "03",
-    where: "Hosted language model",
-    what: "The text is sent to the model to be turned into structured fields, with store: false set on the request. We have not opted into any training programme. The provider's own abuse-monitoring logs may retain content for up to 30 days.",
+    where: "AI model — Bowstack's computer first, OpenAI as fallback",
+    what: "A model on a Bowstack-controlled computer turns the text into structured fields in memory, without storing it. If that computer cannot finish, the text, or the unfinished part of it, goes to OpenAI with store: false set on the request. We have not opted into any training programme. OpenAI's own abuse-monitoring logs may retain content for up to 30 days.",
   },
   {
     n: "04",
@@ -66,7 +66,9 @@ export default function SecurityPage() {
       <Section>
         <Container>
           <div className="mx-auto max-w-3xl">
-            <Anno className="text-oxide-600">The flow, end to end</Anno>
+            <h2>
+              <Anno className="text-oxide-600">The flow, end to end</Anno>
+            </h2>
             <ol className="mt-6 divide-y divide-vellum-300 border-y border-vellum-400">
               {flow.map((s) => (
                 <li key={s.n} className="grid gap-3 py-5 sm:grid-cols-[3rem_1fr]">
@@ -91,7 +93,9 @@ export default function SecurityPage() {
       <Section className="border-t border-vellum-400 bg-vellum-100">
         <Container>
           <div className="mx-auto max-w-3xl">
-            <Anno className="text-oxide-600">Controls</Anno>
+            <h2>
+              <Anno className="text-oxide-600">Controls</Anno>
+            </h2>
             <dl className="mt-6 grid gap-x-12 gap-y-7 sm:grid-cols-2">
               {controls.map((c) => (
                 <div key={c.title} className="redline pl-5">
@@ -111,7 +115,9 @@ export default function SecurityPage() {
       <Section className="border-t border-vellum-400">
         <Container>
           <div className="mx-auto max-w-3xl">
-            <Anno className="text-oxide-600">What we will not claim</Anno>
+            <h2>
+              <Anno className="text-oxide-600">What we will not claim</Anno>
+            </h2>
             <p className="mt-4 text-sm leading-relaxed text-ink-600">
               Published deliberately. If another vendor tells you any of the
               following, ask them to put it in the contract.

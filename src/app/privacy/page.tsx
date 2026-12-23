@@ -19,12 +19,13 @@ export const metadata: Metadata = {
  *  - PDF bytes stay local; EXTRACTED TEXT does leave. Never blur that.
  *  - Name every recipient: Cloud Run, the Bowstack-controlled computer and the
  *    Tailscale tunnel to it, OpenAI (fallback), Discord (error and report
- *    summaries), Firestore (Montréal), Vercel, Resend, and Cloudflare Email Routing.
+ *    summaries), Firestore (Montréal), Cloudflare (site traffic and Email
+ *    Routing), and Resend.
  *  - Keep the 30-day OpenAI abuse-monitoring caveat.
  *  - Describe only what ships today. No future provider migrations.
  */
 
-const EFFECTIVE = "23 November 2026";
+const EFFECTIVE = "23 December 2026";
 
 type Block = { h: string; body: readonly (string | readonly string[])[] };
 
@@ -99,7 +100,7 @@ const sections: readonly Block[] = [
     h: "Contact and problem reports",
     body: [
       "The contact form is optional and user-initiated. It sends the name, company, reply email, selected topic and message you enter. When opened from Report a problem in the extension, it may also send the small diagnostic bundle displayed on the form.",
-      "Vercel hosts the website and contact endpoint and applies an IP-based rate limit to that endpoint to prevent abuse. Resend delivers the message to Bowstack's info@bowstack.ca address, and Cloudflare Email Routing receives mail for that domain and forwards it to Bowstack's configured mailbox. These services may process normal request or mail-delivery metadata, including the source IP used for the rate limit. Bowstack does not intentionally log the form payload or store it in a website database; the resulting email is retained in Bowstack's mailbox as needed to answer and track the request.",
+      "Bowstack hosts the website and contact endpoint on its own server, behind Cloudflare, and applies an IP-based rate limit to that endpoint to prevent abuse. Resend delivers the message to Bowstack's info@bowstack.ca address, and Cloudflare Email Routing receives mail for that domain and forwards it to Bowstack's configured mailbox. These services may process normal request or mail-delivery metadata, including the source IP used for the rate limit. Bowstack does not intentionally log the form payload or store it in a website database; the resulting email is retained in Bowstack's mailbox as needed to answer and track the request.",
       "Do not place customer PDFs, claim text, credentials, access codes, or other personal or insurance information in a contact or problem report.",
     ],
   },
@@ -114,9 +115,8 @@ const sections: readonly Block[] = [
         "OpenAI — performs the extraction when the Bowstack-controlled computer cannot.",
         "Discord — delivers identifier-free error and problem-report summaries to Bowstack's private channel.",
         "Google Cloud Firestore (Montréal, Canada) — stores intake records, only where the optional intake feature is enabled.",
-        "Vercel — hosts bowstack.ca and processes contact-form requests.",
+        "Cloudflare — carries traffic between visitors and bowstack.ca, including contact-form requests, and receives mail for the domain and routes it to Bowstack's configured mailbox.",
         "Resend — delivers contact and problem-report messages to Bowstack.",
-        "Cloudflare Email Routing — receives mail for bowstack.ca and routes it to Bowstack's configured mailbox.",
       ],
       "Data is not sold or used for advertising or profiling. Document content is not made available for human review by the developer; only the identifier-free error and problem-report diagnostics described above are reviewed.",
     ],

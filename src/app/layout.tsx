@@ -48,19 +48,23 @@ export const metadata: Metadata = {
     "collision claim intake automation",
   ],
   authors: [{ name: brand.founder.name }],
+  alternates: { canonical: "./" },
+  // Titles and descriptions are left out so each page's own are used.
   openGraph: {
     type: "website",
     locale: "en_CA",
-    url: brand.url,
+    url: "./",
     siteName: brand.name,
-    title: `${brand.name} — ${brand.tagline}`,
-    description: brand.blurb,
+    images: [
+      {
+        url: "/brand/bowstack-mark-1024.png",
+        width: 1024,
+        height: 1024,
+        alt: `${brand.name} logo`,
+      },
+    ],
   },
-  twitter: {
-    card: "summary_large_image",
-    title: `${brand.name} — ${brand.tagline}`,
-    description: brand.blurb,
-  },
+  twitter: { card: "summary" },
   robots: { index: true, follow: true },
 };
 

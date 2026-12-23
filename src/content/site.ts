@@ -123,11 +123,11 @@ export const controls: readonly Control[] = [
   },
   {
     title: "The extracted text does leave — here is where it goes",
-    body: "It is sent through our access-controlled service on Google Cloud Run to a hosted language model, which returns structured fields. We state this plainly, because a vendor who is vague about it is hiding something.",
+    body: "It is sent through our access-controlled service on Google Cloud Run to an AI model on a Bowstack-controlled computer, or to OpenAI when that computer cannot finish, and comes back as structured fields. We state this plainly, because a vendor who is vague about it is hiding something.",
   },
   {
     title: "We never train on your data",
-    body: "Not a toggle. The API request sets store: false, and we have not opted into any training programme.",
+    body: "Not a toggle. Requests to OpenAI set store: false, and we have not opted into any training programme.",
   },
   {
     title: "No credentials, ever",
@@ -139,7 +139,7 @@ export const controls: readonly Control[] = [
   },
   {
     title: "No analytics, no advertising, no resale",
-    body: "There is no telemetry in the extension. Your claim data is not a product we sell, profile, or share beyond the processors named in our privacy policy.",
+    body: "There is no usage telemetry in the extension; the only automatic diagnostics are identifier-free error reports. Your claim data is not a product we sell, profile, or share beyond the processors named in our privacy policy.",
   },
 ];
 
@@ -177,7 +177,7 @@ export const faqs: readonly Faq[] = [
   },
   {
     q: "Is my customer data safe?",
-    a: "The PDF file never leaves your computer. The text extracted from it is sent to our service and on to a hosted language model to be turned into structured fields — we say that plainly rather than implying nothing leaves. We do not train on it, we do not sell it, and we never see your Mitchell username or password. The full data flow, including which processors are involved, is on our privacy page.",
+    a: "The PDF file never leaves your computer. The text extracted from it is sent to our service and on to an AI model on a Bowstack-controlled computer, or to OpenAI when that computer cannot finish, to be turned into structured fields — we say that plainly rather than implying nothing leaves. We do not train on it, we do not sell it, and we never see your Mitchell username or password. The full data flow, including which processors are involved, is on our privacy page.",
   },
   {
     q: "Are you affiliated with Mitchell?",
